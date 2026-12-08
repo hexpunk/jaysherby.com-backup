@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<!-- Powered by Bear Blog -->
+
+<head>
+  
+  
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5">
+  <script>
+    (function() {
+      'use strict';
+      document.cookie = `timezone=${Intl.DateTimeFormat().resolvedOptions().timeZone};path=/`;
+    })();
+  </script>
+  
+
+  <title>Havok Stops Anything Slower Than 0.1 m/s – Jay&#x27;s blog</title>
+  <link rel="canonical" href="index.html">
+  
+    
+
+    <meta name="jaysherby" content="look-for-the-bear-necessities">
+    <meta name="token" content="BJZvPNyzNYonCIvuvFvH">
+
+    
+<!-- Primary Meta Tags -->
+<meta name="title" content="Havok Stops Anything Slower Than 0.1 m/s">
+<meta name="description" content="I was recently playing around with the Havok physics engine, the WASM binary-only release for use with Babylon.js. I discovered that Havok has a built-in rul...">
+
+
+<!-- Open Graph / Facebook -->
+<meta property="og:site_name" content="Jay&#x27;s blog">
+<meta property="og:title" content="Havok Stops Anything Slower Than 0.1 m/s">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://jaysherby.com/havok-stops-anything-slower-than-01-ms/">
+<meta property="og:description" content="I was recently playing around with the Havok physics engine, the WASM binary-only release for use with Babylon.js. I discovered that Havok has a built-in rul...">
+<meta property="og:image" content="https://bearblog.dev/static/og-image.png">
+
+
+<!-- Twitter -->
+<meta property="twitter:card" content="summary">
+<meta property="twitter:url" content="https://jaysherby.com/havok-stops-anything-slower-than-01-ms/">
+<meta property="twitter:title" content="Havok Stops Anything Slower Than 0.1 m/s">
+<meta property="twitter:description" content="I was recently playing around with the Havok physics engine, the WASM binary-only release for use with Babylon.js. I discovered that Havok has a built-in rul...">
+<meta property="twitter:image" content="https://bearblog.dev/static/og-image.png">
+
+
+
+<!-- Microdata -->
+<script type="application/ld+json">
+  {
+    "@context": "http://schema.org",
+    "@type": "Article",
+    "name": "Havok Stops Anything Slower Than 0.1 m/s",
+    "headline": "Havok Stops Anything Slower Than 0.1 m/s",
+    "url": "https://jaysherby.com/havok-stops-anything-slower-than-01-ms/",
+    "description": "I was recently playing around with the Havok physics engine, the WASM binary-only release for use with Babylon.js. I discovered that Havok has a built-in rul...",
+    
+    "datePublished": "2026-12-08T04:45:28.672753+00:00",
+    "image": "https://bearblog.dev/static/og-image.png"
+  }
+</script>
+    <link rel="alternate" type="application/atom+xml" href="../feed/index.html" title="Jay&#x27;s blog">
+    <link rel="alternate" type="application/rss+xml" href="../feed/index.html%3Ftype=rss" title="Jay&#x27;s blog">
+
+  
+    
+
+    
+    <style>pre { line-height: 125%; }
+td.linenos .normal { color: #747474; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: #747474; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: inherit; background-color: rgba(255, 200, 0, 0.2); padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: inherit; background-color: rgba(255, 200, 0, 0.2); padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: rgba(255, 200, 0, 0.2) }
+.highlight { background: rgba(128, 128, 128, 0.1); padding: 1px 15px; }
+.highlight .c { color: #747474; font-style: italic } /* Comment */
+.highlight .err { color: #CB4644; border: 1px solid #CB4644 } /* Error */
+.highlight .k { color: #A552B8; font-weight: bold } /* Keyword */
+.highlight .o { color: #747474 } /* Operator */
+.highlight .ch { color: #747474; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #747474; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #A552B8 } /* Comment.Preproc */
+.highlight .cpf { color: #747474; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #747474; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #747474; font-style: italic; font-weight: bold } /* Comment.Special */
+.highlight .gd { color: #CB4644 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #CB4644 } /* Generic.Error */
+.highlight .gh { color: #007AB6; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #258531 } /* Generic.Inserted */
+.highlight .go { color: #747474 } /* Generic.Output */
+.highlight .gp { color: #B85900; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #686AC7; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #3475C5 } /* Generic.Traceback */
+.highlight .kc { color: #C24F40; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #A552B8; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #A552B8; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #A552B8 } /* Keyword.Pseudo */
+.highlight .kr { color: #A552B8; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #008089 } /* Keyword.Type */
+.highlight .m { color: #B85900 } /* Literal.Number */
+.highlight .s { color: #258531 } /* Literal.String */
+.highlight .na { color: #B85900 } /* Name.Attribute */
+.highlight .nb { color: #008089 } /* Name.Builtin */
+.highlight .nc { color: #008089; font-weight: bold } /* Name.Class */
+.highlight .no { color: #C24F40 } /* Name.Constant */
+.highlight .nd { color: #686AC7; font-weight: bold } /* Name.Decorator */
+.highlight .ni { color: #C24F40; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #CB4644; font-weight: bold } /* Name.Exception */
+.highlight .nf { color: #3475C5 } /* Name.Function */
+.highlight .nl { color: #007AB6; font-weight: bold } /* Name.Label */
+.highlight .nn { color: #008089; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #008551; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #686AC7 } /* Name.Variable */
+.highlight .ow { color: #A552B8; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #747474 } /* Text.Whitespace */
+.highlight .mb { color: #B85900 } /* Literal.Number.Bin */
+.highlight .mf { color: #B85900 } /* Literal.Number.Float */
+.highlight .mh { color: #B85900 } /* Literal.Number.Hex */
+.highlight .mi { color: #B85900 } /* Literal.Number.Integer */
+.highlight .mo { color: #B85900 } /* Literal.Number.Oct */
+.highlight .sa { color: #A552B8 } /* Literal.String.Affix */
+.highlight .sb { color: #258531 } /* Literal.String.Backtick */
+.highlight .sc { color: #258531 } /* Literal.String.Char */
+.highlight .dl { color: #258531 } /* Literal.String.Delimiter */
+.highlight .sd { color: #258531; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #258531 } /* Literal.String.Double */
+.highlight .se { color: #B85900; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #258531 } /* Literal.String.Heredoc */
+.highlight .si { color: #C24F40 } /* Literal.String.Interpol */
+.highlight .sx { color: #258531 } /* Literal.String.Other */
+.highlight .sr { color: #008089 } /* Literal.String.Regex */
+.highlight .s1 { color: #258531 } /* Literal.String.Single */
+.highlight .ss { color: #C24F40 } /* Literal.String.Symbol */
+.highlight .bp { color: #008089 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #3475C5 } /* Name.Function.Magic */
+.highlight .vc { color: #686AC7 } /* Name.Variable.Class */
+.highlight .vg { color: #686AC7 } /* Name.Variable.Global */
+.highlight .vi { color: #686AC7 } /* Name.Variable.Instance */
+.highlight .vm { color: #686AC7 } /* Name.Variable.Magic */
+.highlight .il { color: #B85900 } /* Literal.Number.Integer.Long */
+</style>
+  
+  
+  
+    
+        <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Ctext%20y='.9em'%20font-size='90'%3E👨‍💻%3C/text%3E%3C/svg%3E">
+    
+
+
+
+  <style data-name="default">
+      
+      
+    :root {
+    --width: 800px;
+    --font-main: Verdana, sans-serif;
+    --font-secondary: Verdana, sans-serif;
+    --font-scale: 1em;
+    --background-color: #fff;
+    --heading-color: #222;
+    --text-color: #444;
+    --link-color: #3273dc;
+    --visited-color:  #8b6fcb;
+    --code-background-color: #f2f2f2;
+    --code-color: #222;
+    --blockquote-color: #222;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background-color: #01242e;
+        --heading-color: #eee;
+        --text-color: #ddd;
+        --link-color: #8cc2dd;
+        --visited-color:  #a58fe0;
+        --code-background-color: #000;
+        --code-color: #ddd;
+        --blockquote-color: #ccc;
+    }
+}
+
+body {
+    font-family: var(--font-secondary);
+    font-size: var(--font-scale);
+    margin: auto;
+    padding: 20px;
+    max-width: var(--width);
+    text-align: left;
+    background-color: var(--background-color);
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    line-height: 1.5;
+    color: var(--text-color);
+}
+
+h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-main);
+    color: var(--heading-color);
+}
+
+a {
+    color: var(--link-color);
+    cursor: pointer;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+nav a {
+    margin-right: 8px;
+}
+
+strong, b {
+    color: var(--heading-color);
+}
+
+button {
+    margin: 0;
+    cursor: pointer;
+}
+
+main {
+    line-height: 1.6;
+}
+
+table {
+    width: 100%;
+}
+
+hr {
+    border: 0;
+    border-top: 1px dashed;
+}
+
+img {
+    max-width: 100%;
+}
+
+code {
+    font-family: monospace;
+    padding: 2px 4px;
+    background-color: var(--code-background-color);
+    color: var(--code-color);
+}
+
+blockquote {
+    border-left: 1px solid #999;
+    border-left-color: color-mix(in srgb, var(--blockquote-color) 50%, transparent);
+    color: var(--blockquote-color);
+    padding-left: 20px;
+    font-style: italic;
+}
+
+footer {
+    padding: 25px 0;
+    text-align: center;
+}
+
+.title:hover {
+    text-decoration: none;
+}
+
+.title h1 {
+    font-size: 1.5em;
+}
+
+.highlight {
+    background-color: var(--code-background-color);
+    color: var(--code-color);
+    border-radius: 3px;
+    margin-block-start: 1em;
+    margin-block-end: 1em;
+    overflow-x: auto;
+}
+
+/* blog post list */
+ul.blog-posts {
+    list-style-type: none;
+    padding: unset;
+}
+
+ul.blog-posts li {
+    display: flex;
+}
+
+ul.blog-posts li span {
+    flex: 0 0 130px;
+}
+
+ul.blog-posts li a:visited {
+    color: var(--visited-color);
+}
+
+/* Make embedded images centered and interrupt content */
+main img {
+  display: block;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* Give hint that <details> are clickable to reveal more */
+details > summary {
+  cursor: pointer;
+}
+
+/* Use Monokai code highlighting theme in dark mode */
+@media (prefers-color-scheme: dark) {
+  .hll { background-color: #49483e }
+  .c { color: #75715e } /* Comment */
+  .err { color: #960050; background-color: #1e0010 } /* Error */
+  .k { color: #66d9ef } /* Keyword */
+  .l { color: #ae81ff } /* Literal */
+  .n { color: #f8f8f2 } /* Name */
+  .o { color: #f92672 } /* Operator */
+  .p { color: #f8f8f2 } /* Punctuation */
+  .ch { color: #75715e } /* Comment.Hashbang */
+  .cm { color: #75715e } /* Comment.Multiline */
+  .cp { color: #75715e } /* Comment.Preproc */
+  .cpf { color: #75715e } /* Comment.PreprocFile */
+  .c1 { color: #75715e } /* Comment.Single */
+  .cs { color: #75715e } /* Comment.Special */
+  .gd { color: #f92672 } /* Generic.Deleted */
+  .ge { font-style: italic } /* Generic.Emph */
+  .gi { color: #a6e22e } /* Generic.Inserted */
+  .gs { font-weight: bold } /* Generic.Strong */
+  .gu { color: #75715e } /* Generic.Subheading */
+  .kc { color: #66d9ef } /* Keyword.Constant */
+  .kd { color: #66d9ef } /* Keyword.Declaration */
+  .kn { color: #f92672 } /* Keyword.Namespace */
+  .kp { color: #66d9ef } /* Keyword.Pseudo */
+  .kr { color: #66d9ef } /* Keyword.Reserved */
+  .kt { color: #66d9ef } /* Keyword.Type */
+  .ld { color: #e6db74 } /* Literal.Date */
+  .m { color: #ae81ff } /* Literal.Number */
+  .s { color: #e6db74 } /* Literal.String */
+  .na { color: #a6e22e } /* Name.Attribute */
+  .nb { color: #f8f8f2 } /* Name.Builtin */
+  .nc { color: #a6e22e } /* Name.Class */
+  .no { color: #66d9ef } /* Name.Constant */
+  .nd { color: #a6e22e } /* Name.Decorator */
+  .ni { color: #f8f8f2 } /* Name.Entity */
+  .ne { color: #a6e22e } /* Name.Exception */
+  .nf { color: #a6e22e } /* Name.Function */
+  .nl { color: #f8f8f2 } /* Name.Label */
+  .nn { color: #f8f8f2 } /* Name.Namespace */
+  .nx { color: #a6e22e } /* Name.Other */
+  .py { color: #f8f8f2 } /* Name.Property */
+  .nt { color: #f92672 } /* Name.Tag */
+  .nv { color: #f8f8f2 } /* Name.Variable */
+  .ow { color: #f92672 } /* Operator.Word */
+  .w { color: #f8f8f2 } /* Text.Whitespace */
+  .mb { color: #ae81ff } /* Literal.Number.Bin */
+  .mf { color: #ae81ff } /* Literal.Number.Float */
+  .mh { color: #ae81ff } /* Literal.Number.Hex */
+  .mi { color: #ae81ff } /* Literal.Number.Integer */
+  .mo { color: #ae81ff } /* Literal.Number.Oct */
+  .sa { color: #e6db74 } /* Literal.String.Affix */
+  .sb { color: #e6db74 } /* Literal.String.Backtick */
+  .sc { color: #e6db74 } /* Literal.String.Char */
+  .dl { color: #e6db74 } /* Literal.String.Delimiter */
+  .sd { color: #e6db74 } /* Literal.String.Doc */
+  .s2 { color: #e6db74 } /* Literal.String.Double */
+  .se { color: #ae81ff } /* Literal.String.Escape */
+  .sh { color: #e6db74 } /* Literal.String.Heredoc */
+  .si { color: #e6db74 } /* Literal.String.Interpol */
+  .sx { color: #e6db74 } /* Literal.String.Other */
+  .sr { color: #e6db74 } /* Literal.String.Regex */
+  .s1 { color: #e6db74 } /* Literal.String.Single */
+  .ss { color: #e6db74 } /* Literal.String.Symbol */
+  .bp { color: #f8f8f2 } /* Name.Builtin.Pseudo */
+  .fm { color: #a6e22e } /* Name.Function.Magic */
+  .vc { color: #f8f8f2 } /* Name.Variable.Class */
+  .vg { color: #f8f8f2 } /* Name.Variable.Global */
+  .vi { color: #f8f8f2 } /* Name.Variable.Instance */
+  .vm { color: #f8f8f2 } /* Name.Variable.Magic */
+  .il { color: #ae81ff } /* Literal.Number.Integer.Long */
+}
+    .upvote-button {
+        padding: 0;
+        margin: 0;
+        border: 0;
+        background-color: inherit;
+        color: inherit;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    .upvote-button.upvoted {
+        color: salmon;
+    }
+    .upvote-count {
+        margin-top: -3px;
+    }
+
+      
+  </style>
+</head>
+
+<body class="post ">
+  
+  <header>
+    <a class="title" href="../index.html">
+      <h1>
+        Jay&#x27;s blog
+      </h1>
+    </a>
+    <nav>
+      <p><a href='../index.html'>Home</a> <a href='../resume/index.html'>Résumé</a> <a href='../blog/index.html'>Blog</a></p>
+
+    </nav>
+  </header>
+  <main>
+    
+
+    
+
+    
+        <h1>Havok Stops Anything Slower Than 0.1 m/s</h1>
+
+        <p>
+            <i>
+                <time datetime="2026-12-08T04:45Z">
+    08 Dec, 2026
+</time>
+            </i>
+        </p>
+    
+
+    <p>I was recently playing around with the Havok physics engine, the WASM binary-only release for use with Babylon.js. I discovered that Havok has a built-in rule to drain slowly-moving bodies of their speed until they stop moving. It caught me by surprise and I couldn't find any conclusive documentation about it. There are <a href='https://forum.babylonjs.com/t/havok-precision/52959'>forum</a> <a href='https://forum.babylonjs.com/t/how-to-keep-a-physics-object-moving-havok/49561'>posts</a> that allude to this, but nobody seems to know about this specific behavior. It's sometimes ascribed to floating point imprecision, but I'll show that it's not.</p>
+<p>The problem looks like this. If you have a dynamic body moving at a speed lower than 0.1 m/s, Havok drains speed from the body at a rate of about 3% of the world's gravity until the body stops. With typical gravity, that's about 0.3 m/s². It isn't linear damping. That was set to 0 at all times. It also isn't sleeping. The body reported itself as active the whole time I tested. This means a body coasting at 0.05 m/s stops within a fifth of a second. Also, steady pushes weaker than about 0.3 m/s² never move a body at rest.</p>
+<h2 id=example>Example</h2><p>To see this for yourself, open the <a href='https://playground.babylonjs.com'>Babylon.js Playground</a> and switch it to TypeScript with the <strong>TS</strong> button at the top. Replace everything in <code>index.ts</code> with the code below, press Run, and open your browser's console.</p>
+<div class="highlight"><pre><span></span><span class="c1">// The Playground loads Havok as a global; tell TypeScript about it.</span>
+<span class="kr">declare</span> <span class="kd">function</span> <span class="n">HavokPhysics</span><span class="p">()</span><span class="o">:</span> <span class="kt">Promise</span><span class="o">&lt;</span><span class="kt">unknown</span><span class="o">&gt;</span><span class="p">;</span>
+
+<span class="kd">class</span> <span class="nc">Playground</span> <span class="p">{</span>
+  <span class="k">public</span> <span class="k">static</span> <span class="k">async</span> <span class="n">CreateScene</span><span class="p">(</span>
+    <span class="n">engine</span><span class="o">:</span> <span class="kt">BABYLON.Engine</span><span class="p">,</span>
+    <span class="n">canvas</span><span class="o">:</span> <span class="kt">HTMLCanvasElement</span><span class="p">,</span>
+  <span class="p">)</span><span class="o">:</span> <span class="kt">Promise</span><span class="o">&lt;</span><span class="n">BABYLON</span><span class="p">.</span><span class="n">Scene</span><span class="o">&gt;</span> <span class="p">{</span>
+    <span class="kd">const</span> <span class="n">scene</span> <span class="o">=</span> <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Scene</span><span class="p">(</span><span class="n">engine</span><span class="p">);</span>
+    <span class="kd">const</span> <span class="n">camera</span> <span class="o">=</span> <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">ArcRotateCamera</span><span class="p">(</span>
+      <span class="s2">&quot;camera&quot;</span><span class="p">,</span>
+      <span class="o">-</span><span class="nb">Math</span><span class="p">.</span><span class="n">PI</span> <span class="o">/</span> <span class="mf">2</span><span class="p">,</span>
+      <span class="nb">Math</span><span class="p">.</span><span class="n">PI</span> <span class="o">/</span> <span class="mf">3</span><span class="p">,</span>
+      <span class="mf">15</span><span class="p">,</span>
+      <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">.</span><span class="n">Zero</span><span class="p">(),</span>
+      <span class="n">scene</span><span class="p">,</span>
+    <span class="p">);</span>
+    <span class="n">camera</span><span class="p">.</span><span class="n">attachControl</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="kt">true</span><span class="p">);</span>
+    <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">HemisphericLight</span><span class="p">(</span><span class="s2">&quot;light&quot;</span><span class="p">,</span> <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="mf">1</span><span class="p">,</span> <span class="mf">0</span><span class="p">),</span> <span class="n">scene</span><span class="p">);</span>
+
+    <span class="kd">const</span> <span class="n">havok</span> <span class="o">=</span> <span class="k">await</span> <span class="n">HavokPhysics</span><span class="p">();</span>
+    <span class="n">scene</span><span class="p">.</span><span class="n">enablePhysics</span><span class="p">(</span>
+      <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="o">-</span><span class="mf">9.81</span><span class="p">,</span> <span class="mf">0</span><span class="p">),</span>
+      <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">HavokPlugin</span><span class="p">(</span><span class="kt">true</span><span class="p">,</span> <span class="n">havok</span><span class="p">),</span>
+    <span class="p">);</span>
+
+    <span class="c1">// A floating 1 kg box with no gravity and no damping: nothing should slow it down.</span>
+    <span class="kd">const</span> <span class="n">makeBox</span> <span class="o">=</span> <span class="p">(</span>
+      <span class="n">x</span><span class="o">:</span> <span class="kt">number</span><span class="p">,</span>
+      <span class="n">velocity</span><span class="o">:</span> <span class="kt">BABYLON.Vector3</span><span class="p">,</span>
+    <span class="p">)</span><span class="o">:</span> <span class="kt">BABYLON.PhysicsBody</span> <span class="p">=&gt;</span> <span class="p">{</span>
+      <span class="kd">const</span> <span class="n">box</span> <span class="o">=</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">MeshBuilder</span><span class="p">.</span><span class="n">CreateBox</span><span class="p">(</span><span class="s2">&quot;box&quot;</span><span class="p">,</span> <span class="p">{</span> <span class="n">size</span><span class="o">:</span> <span class="mf">1</span> <span class="p">},</span> <span class="n">scene</span><span class="p">);</span>
+      <span class="n">box</span><span class="p">.</span><span class="n">position</span><span class="p">.</span><span class="n">x</span> <span class="o">=</span> <span class="n">x</span><span class="p">;</span>
+      <span class="kd">const</span> <span class="n">body</span> <span class="o">=</span> <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">PhysicsAggregate</span><span class="p">(</span>
+        <span class="n">box</span><span class="p">,</span>
+        <span class="n">BABYLON</span><span class="p">.</span><span class="n">PhysicsShapeType</span><span class="p">.</span><span class="n">BOX</span><span class="p">,</span>
+        <span class="p">{</span> <span class="n">mass</span><span class="o">:</span> <span class="mf">1</span> <span class="p">},</span>
+        <span class="n">scene</span><span class="p">,</span>
+      <span class="p">).</span><span class="n">body</span><span class="p">;</span>
+      <span class="n">body</span><span class="p">.</span><span class="n">setLinearDamping</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+      <span class="n">body</span><span class="p">.</span><span class="n">setGravityFactor</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+      <span class="n">body</span><span class="p">.</span><span class="n">setLinearVelocity</span><span class="p">(</span><span class="n">velocity</span><span class="p">);</span>
+      <span class="k">return</span> <span class="n">body</span><span class="p">;</span>
+    <span class="p">};</span>
+    <span class="kd">const</span> <span class="n">slow</span> <span class="o">=</span> <span class="n">makeBox</span><span class="p">(</span><span class="o">-</span><span class="mf">3</span><span class="p">,</span> <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="mf">0</span><span class="p">,</span> <span class="mf">0.05</span><span class="p">));</span>
+    <span class="kd">const</span> <span class="n">fast</span> <span class="o">=</span> <span class="n">makeBox</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="mf">0</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">));</span>
+    <span class="kd">const</span> <span class="n">pushed</span> <span class="o">=</span> <span class="n">makeBox</span><span class="p">(</span><span class="mf">3</span><span class="p">,</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">.</span><span class="n">Zero</span><span class="p">());</span>
+    <span class="kd">const</span> <span class="n">pushedHard</span> <span class="o">=</span> <span class="n">makeBox</span><span class="p">(</span><span class="mf">6</span><span class="p">,</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">.</span><span class="n">Zero</span><span class="p">());</span>
+
+    <span class="n">scene</span><span class="p">.</span><span class="n">onBeforePhysicsObservable</span><span class="p">.</span><span class="n">add</span><span class="p">(()</span> <span class="p">=&gt;</span> <span class="p">{</span>
+      <span class="n">pushed</span><span class="p">.</span><span class="n">applyForce</span><span class="p">(</span>
+        <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="mf">0</span><span class="p">,</span> <span class="mf">0.25</span><span class="p">),</span>
+        <span class="n">pushed</span><span class="p">.</span><span class="n">transformNode</span><span class="p">.</span><span class="n">position</span><span class="p">,</span>
+      <span class="p">);</span>
+      <span class="n">pushedHard</span><span class="p">.</span><span class="n">applyForce</span><span class="p">(</span>
+        <span class="ow">new</span> <span class="n">BABYLON</span><span class="p">.</span><span class="n">Vector3</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="mf">0</span><span class="p">,</span> <span class="mf">1</span><span class="p">),</span>
+        <span class="n">pushedHard</span><span class="p">.</span><span class="n">transformNode</span><span class="p">.</span><span class="n">position</span><span class="p">,</span>
+      <span class="p">);</span>
+    <span class="p">});</span>
+
+    <span class="kd">let</span> <span class="n">seconds</span> <span class="o">=</span> <span class="mf">0</span><span class="p">;</span>
+    <span class="kd">const</span> <span class="n">speed</span> <span class="o">=</span> <span class="p">(</span><span class="n">body</span><span class="o">:</span> <span class="kt">BABYLON.PhysicsBody</span><span class="p">)</span><span class="o">:</span> <span class="kt">string</span> <span class="p">=&gt;</span> <span class="p">{</span>
+      <span class="k">return</span> <span class="n">body</span><span class="p">.</span><span class="n">getLinearVelocity</span><span class="p">().</span><span class="n">z</span><span class="p">.</span><span class="n">toFixed</span><span class="p">(</span><span class="mf">4</span><span class="p">);</span>
+    <span class="p">};</span>
+    <span class="kd">const</span> <span class="n">timer</span> <span class="o">=</span> <span class="n">setInterval</span><span class="p">(()</span> <span class="p">=&gt;</span> <span class="p">{</span>
+      <span class="n">seconds</span><span class="o">++</span><span class="p">;</span>
+      <span class="n">console</span><span class="p">.</span><span class="n">log</span><span class="p">(</span>
+        <span class="sb">`</span><span class="si">${</span><span class="n">seconds</span><span class="si">}</span><span class="sb"> s: `</span> <span class="o">+</span>
+          <span class="sb">`coasting at 0.05 -&gt; </span><span class="si">${</span><span class="n">speed</span><span class="p">(</span><span class="n">slow</span><span class="p">)</span><span class="si">}</span><span class="sb">, `</span> <span class="o">+</span>
+          <span class="sb">`coasting at 0.2 -&gt; </span><span class="si">${</span><span class="n">speed</span><span class="p">(</span><span class="n">fast</span><span class="p">)</span><span class="si">}</span><span class="sb">, `</span> <span class="o">+</span>
+          <span class="sb">`pushed at 0.25 -&gt; </span><span class="si">${</span><span class="n">speed</span><span class="p">(</span><span class="n">pushed</span><span class="p">)</span><span class="si">}</span><span class="sb"> (should be </span><span class="si">${</span><span class="p">(</span><span class="mf">0.25</span> <span class="o">*</span> <span class="n">seconds</span><span class="p">).</span><span class="n">toFixed</span><span class="p">(</span><span class="mf">2</span><span class="p">)</span><span class="si">}</span><span class="sb">), `</span> <span class="o">+</span>
+          <span class="sb">`pushed at 1 -&gt; </span><span class="si">${</span><span class="n">speed</span><span class="p">(</span><span class="n">pushedHard</span><span class="p">)</span><span class="si">}</span><span class="sb"> (should be </span><span class="si">${</span><span class="n">seconds</span><span class="p">.</span><span class="n">toFixed</span><span class="p">(</span><span class="mf">2</span><span class="p">)</span><span class="si">}</span><span class="sb">)`</span><span class="p">,</span>
+      <span class="p">);</span>
+    <span class="p">},</span> <span class="mf">1000</span><span class="p">);</span>
+    <span class="n">scene</span><span class="p">.</span><span class="n">onDisposeObservable</span><span class="p">.</span><span class="n">add</span><span class="p">(()</span> <span class="p">=&gt;</span> <span class="p">{</span>
+      <span class="n">clearInterval</span><span class="p">(</span><span class="n">timer</span><span class="p">);</span>
+    <span class="p">});</span>
+
+    <span class="k">return</span> <span class="n">scene</span><span class="p">;</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+<span class="k">export</span> <span class="p">{</span> <span class="n">Playground</span> <span class="p">};</span>
+</pre></div>
+<p>This example creates four 1 kg boxes with no gravity and no damping.</p>
+<ul>
+<li>one box is coasting at 0.05 m/s</li>
+<li>one box is coasting at 0.2 m/s</li>
+<li>one box is pushed from rest with 0.25 N</li>
+<li>one box is pushed from rest with 1 N</li>
+</ul>
+<p>The timer isn't synced with the physics steps, so the readings are approximate. I ran this example against Babylon 9.38.1 and got this result:</p>
+<div class="highlight"><pre><span></span>1 s: coasting at 0.05 -&gt; 0.0000, coasting at 0.2 -&gt; 0.2000, pushed at 0.25 -&gt; 0.0000 (should be 0.25), pushed at 1 -&gt; 0.9904 (should be 1.00)
+2 s: coasting at 0.05 -&gt; 0.0000, coasting at 0.2 -&gt; 0.2000, pushed at 0.25 -&gt; 0.0000 (should be 0.50), pushed at 1 -&gt; 1.9904 (should be 2.00)
+</pre></div>
+<ul>
+<li>the box that started at 0.05 m/s has stopped</li>
+<li>the box that started at 0.2 m/s keeps its speed exactly</li>
+<li>the box that was pushed with 0.25 N never moves</li>
+<li>the box that was pushed with 1 N moves as expected, showing that <code>applyForce</code> works so long as the amount of force beats the drain</li>
+</ul>
+<h2 id=okay-but-why>Okay, but why?</h2><p>The MIT-licensed version of Havok is only available as a WASM binary, with no source and less documentation than I would hope for from a <a href='https://www.havok.com/pricing/'>$50k</a> license. So I disassembled it and added instrumentation until I figured out where this effect was coming from.</p>
+<p>Within the binary's table of constants are two values: 0.1 and 0.03. There's a small function that writes these two values into Havok's motion properties, which are records that hold motion-related properties like speed limits and dampings. Each dynamic body points to one, and many bodies share the same one. (The binary calls the collection <code>hknpMotionPropertiesLibrary</code>.) This small function is the only code that reads these constants.</p>
+<p>The only places where that function is called are in <code>HP_World_Create</code> and <code>HP_World_SetGravity</code>, when the world is created and whenever its gravity is set.</p>
+<div class="highlight"><pre><span></span><span class="c1">// `gravity` is the length of the world&#39;s gravity vector.</span>
+<span class="n">record</span><span class="p">.</span><span class="n">cutoff</span> <span class="o">=</span> <span class="mf">0.1</span><span class="p">;</span> <span class="c1">// m/s</span>
+<span class="n">record</span><span class="p">.</span><span class="n">rate</span> <span class="o">=</span> <span class="mf">0.03</span> <span class="o">*</span> <span class="p">(</span><span class="n">gravity</span> <span class="o">===</span> <span class="mf">0</span> <span class="o">?</span> <span class="mf">10</span> <span class="o">:</span> <span class="kt">gravity</span><span class="p">);</span> <span class="c1">// m/s²</span>
+</pre></div>
+<p>The fields that are set to those two values work as a speed cutoff (0.1) and how quickly to drain the speed from objects moving slower than the cutoff as a fraction of gravity (0.03). If gravity is set to zero, it substitutes in a constant of 10.</p>
+<p>The fields I'm calling <code>cutoff</code> and <code>rate</code> are used in one function.</p>
+<p>Babylon runs each physics step as four smaller Havok steps. In each Havok step, Havok updates each dynamic body's linear velocity <code>v</code>, with <code>h</code> the length of that smaller step. Before gravity is added, it does this:</p>
+<div class="highlight"><pre><span></span><span class="kd">const</span> <span class="n">speedSquared</span> <span class="o">=</span> <span class="n">v</span><span class="p">.</span><span class="n">x</span> <span class="o">*</span> <span class="n">v</span><span class="p">.</span><span class="n">x</span> <span class="o">+</span> <span class="n">v</span><span class="p">.</span><span class="n">y</span> <span class="o">*</span> <span class="n">v</span><span class="p">.</span><span class="n">y</span> <span class="o">+</span> <span class="n">v</span><span class="p">.</span><span class="n">z</span> <span class="o">*</span> <span class="n">v</span><span class="p">.</span><span class="n">z</span><span class="p">;</span>
+<span class="k">if</span> <span class="p">(</span><span class="n">speedSquared</span> <span class="o">&lt;</span> <span class="n">record</span><span class="p">.</span><span class="n">cutoff</span> <span class="o">*</span> <span class="n">record</span><span class="p">.</span><span class="n">cutoff</span><span class="p">)</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="n">inverseSpeed</span> <span class="o">=</span> <span class="n">speedSquared</span> <span class="o">===</span> <span class="mf">0</span> <span class="o">?</span> <span class="mf">0</span> <span class="o">:</span> <span class="kt">fastInverseSqrt</span><span class="p">(</span><span class="n">speedSquared</span><span class="p">);</span>
+  <span class="n">v</span> <span class="o">=</span> <span class="n">v</span><span class="p">.</span><span class="n">scale</span><span class="p">(</span><span class="nb">Math</span><span class="p">.</span><span class="n">max</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="mf">1</span> <span class="o">-</span> <span class="n">record</span><span class="p">.</span><span class="n">rate</span> <span class="o">*</span> <span class="n">h</span> <span class="o">*</span> <span class="n">inverseSpeed</span><span class="p">));</span>
+<span class="p">}</span>
+<span class="c1">// Then the speed limits are applied, and gravity × the body&#39;s gravity factor × h is added.</span>
+</pre></div>
+<p><code>fastInverseSqrt</code> is the bit trick for estimating 1 / √x made famous by Quake 3, here with Chris Lomont's constant, 0x5f375a86. It skips the refinement step that usually follows the estimate:</p>
+<div class="highlight"><pre><span></span><span class="kd">function</span> <span class="n">fastInverseSqrt</span><span class="p">(</span><span class="n">x</span><span class="o">:</span> <span class="kt">number</span><span class="p">)</span><span class="o">:</span> <span class="kt">number</span> <span class="p">{</span>
+  <span class="kd">const</span> <span class="n">view</span> <span class="o">=</span> <span class="ow">new</span> <span class="n">DataView</span><span class="p">(</span><span class="ow">new</span> <span class="kt">ArrayBuffer</span><span class="p">(</span><span class="mf">4</span><span class="p">));</span>
+  <span class="n">view</span><span class="p">.</span><span class="n">setFloat32</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="n">x</span><span class="p">);</span>
+  <span class="n">view</span><span class="p">.</span><span class="n">setInt32</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="mh">0x5f375a86</span> <span class="o">-</span> <span class="p">(</span><span class="n">view</span><span class="p">.</span><span class="n">getInt32</span><span class="p">(</span><span class="mf">0</span><span class="p">)</span> <span class="o">&gt;&gt;</span> <span class="mf">1</span><span class="p">));</span>
+  <span class="k">return</span> <span class="n">view</span><span class="p">.</span><span class="n">getFloat32</span><span class="p">(</span><span class="mf">0</span><span class="p">);</span>
+<span class="p">}</span>
+</pre></div>
+<p>Multiplying by <code>inverseSpeed</code> turns the rate into a fraction of the current speed, so each Havok step takes <code>rate × h</code> off the speed and leaves the direction alone.</p>
+<p>Who left all these bullet points here?</p>
+<ul>
+<li>This only affects linear velocity, not spin.</li>
+<li>This scales with the world's gravity.</li>
+<li>Nothing about the body except its linear velocity affects this: not its mass, size, damping, or position.</li>
+<li>The time step doesn't affect this.</li>
+<li>This takes a fixed amount of speed per second, not a fraction of the speed like damping does.</li>
+<li>Falling bodies are affected by this. You just won't notice it with typical gravity.</li>
+<li>Small steady pushes with <code>applyForce</code> will not start a body moving. <code>applyForce</code> adds the force × the step's length ÷ the body's mass to the velocity once at the start of the Babylon.js physics step. The four Havok steps then take away the rate × the step's length. If the push accelerates the body by less than the rate, about 0.3 m/s², the body is back at 0 by the end of every step. A stronger push gains only the difference until the body passes 0.1 m/s.</li>
+</ul>
+<h2 id=okay-but-really-why>Okay, but really, why?</h2><p>Havok's public documentation doesn't mention this. If I had to guess, I'd say this is probably a stabilization feature meant to stop resting bodies from jittering and creeping in stacks and on slopes. The reason for that guess: this is a common physics engine feature.</p>
+<p>Unity Physics (which was built in collaboration with Havok's engineers) has an optional stabilization heuristic in its contact solver that serves to clip leftover velocities to prevent jitter in piles of physics bodies. Here's the <a href='https://discussions.unity.com/t/unity-physics-0-4-0-contact-solver-stabilization-heuristic/796482'>forum post</a> where they announced this specific feature. It's turned off by default.</p>
+<p>The Bullet physics engine calls its implementation "additional damping". Unlike Havok, Bullet's version also reduces spin. <a href='https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletDynamics/Dynamics/btRigidBody.h#L136-L137'>A code comment</a> says:</p>
+<blockquote>
+<p>Additional damping can help avoiding lowpass jitter motion, help stability for ragdolls etc.</p>
+<p>Such damping is undesirable, so once the overall simulation quality of the rigid body dynamics system has improved, this should become obsolete</p>
+</blockquote>
+<p>I guess we know how the authors of Bullet feel about the technique. It's turned off by default.</p>
+<p>PhysX has a scene-level flag called <a href='https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/_api_build/structPxSceneFlag.html#_CPPv4N11PxSceneFlag4Enum21eENABLE_STABILIZATIONE'><code>eENABLE_STABILIZATION</code></a> that aims to tackle this problem as well, but its implementation is kind of the inverse of Havok's. Rather than draining speed at a fixed rate, it weakens gravity on nearly resting bodies until they settle. It's turned off by default.</p>
+<h2 id=how-do-i-stop-it>How do I stop it?</h2><p>If you care this much, you probably don't like this feature and you want a way to turn it off. WASM Havok doesn't give you any "official" way to turn this off.</p>
+<p>You can absolutely patch the WASM binary directly. In <code>HavokPhysics.wasm</code> from <code>@babylonjs/havok</code> 1.3.14, the cutoff (0.1) is the 4 bytes at offset 0x1fcf67 and the rate (0.03) is the 4 bytes at 0x1fcf77. Set either to zero (or whatever you want!) and call it a day. Other versions will have them somewhere else. IANAL, but I believe the MIT license is cool with this option.</p>
+<p>Or if you don't want to patch the binary and want to only use public APIs that won't slip out from under your feet (coward ;-), there's another trick that will work. The rate value is worked out from the world's gravity. So you can make the world's gravity tiny, then scale every dynamic body's gravity factor back up:</p>
+<div class="highlight"><pre><span></span><span class="k">import</span> <span class="p">{</span> <span class="n">Vector3</span> <span class="p">}</span> <span class="kr">from</span> <span class="s2">&quot;@babylonjs/core&quot;</span><span class="p">;</span>
+
+<span class="kd">const</span> <span class="n">realGravity</span> <span class="o">=</span> <span class="mf">9.81</span><span class="p">;</span>
+<span class="kd">const</span> <span class="n">worldGravity</span> <span class="o">=</span> <span class="mf">1e-4</span><span class="p">;</span>
+<span class="n">scene</span><span class="p">.</span><span class="n">enablePhysics</span><span class="p">(</span><span class="ow">new</span> <span class="n">Vector3</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span> <span class="o">-</span><span class="n">worldGravity</span><span class="p">,</span> <span class="mf">0</span><span class="p">),</span> <span class="n">plugin</span><span class="p">);</span>
+
+<span class="c1">// For every dynamic body, once it&#39;s created:</span>
+<span class="n">body</span><span class="p">.</span><span class="n">setGravityFactor</span><span class="p">(</span><span class="n">realGravity</span> <span class="o">/</span> <span class="n">worldGravity</span><span class="p">);</span>
+</pre></div>
+<p>With this setup, the drain rate gets immeasurably small while gravity stays very close to the intended value. Slowly moving bodies continue moving and small pushes from rest work as expected.</p>
+<p>Of course, this kinda sucks. A stack of 10 boxes doesn't fully settle. You have to remember to apply the gravity factor to every body or stuff will float around. Anything that has to work with gravity in your code needs to know about this, too. And I can't vouch that this doesn't screw up something else that uses gravity. This is a hack.</p>
+<p>Worst of all, either fix, whether patching the constants or hacking gravity, applies globally. I really wish Havok and Babylon.js provided options to set the drain rate and cutoff. It would be even nicer if it could be set per body like Bullet or PhysX. There are some bodies like vehicles and pendulums that need to be able to make small movements.</p>
+
+
+    
+
+    
+        
+            <p class="tags">
+                
+                    <a rel="nofollow" href="https://jaysherby.com/blog/?q=havok">#havok</a>
+                
+                    <a rel="nofollow" href="https://jaysherby.com/blog/?q=javascript">#javascript</a>
+                
+                    <a rel="nofollow" href="https://jaysherby.com/blog/?q=physics">#physics</a>
+                
+                    <a rel="nofollow" href="https://jaysherby.com/blog/?q=typescript">#typescript</a>
+                
+            </p>
+        
+
+        
+            <form id="upvote-form" action="https://jaysherby.com/upvote/" method="post" style="display: inline">
+    <small>
+        <input type="hidden" name="uid" value="BJZvPNyzNYonCIvuvFvH">
+        <input type="hidden" name="title" value="Havok Stops Anything Slower Than 0.1 m/s">
+        <input type="hidden" name="token" value="BJZvPNyzNYonCIvuvFvH">
+
+        <button
+            class="upvote-button"
+            aria-label="Toast this post"
+            title="Toast this post"
+        >
+            <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="css-i6dzq1">
+                <title>Toast this post</title>
+                <polyline points="17 11 12 6 7 11"></polyline>
+                <polyline points="17 18 12 13 7 18"></polyline>
+            </svg>
+            
+            <small class="upvote-count" aria-hidden="true">&nbsp;</small>
+            
+        </button>
+    </small>        
+</form>
+
+<script>
+    const $upvoteButton = document.querySelector('.upvote-button');
+    const $upvoteCount =  document.querySelector('.upvote-count')
+    let upvoteToken = '';
+    let upvoteTokenAt = Infinity;
+
+    fetch('/upvote-info/BJZvPNyzNYonCIvuvFvH/').then(response => response.json()).then(data => {
+        if ($upvoteCount) $upvoteCount.innerText = data.upvote_count;
+        upvoteToken = data.token;
+        upvoteTokenAt = Date.now();
+        if (data.upvoted) {
+            $upvoteButton.disabled = true
+            $upvoteButton.style.color = "salmon"
+            $upvoteButton.ariaLabel = "Toasted"
+            $upvoteButton.title = "Toasted"
+            $upvoteButton.querySelector('title').textContent = "Toasted"
+        }
+        if ($upvoteCount) $upvoteButton.ariaLabel += ` (${data.upvote_count})`
+
+        document.addEventListener('touchmove', interaction, {once: true});
+        document.addEventListener('mousemove', interaction, {once: true});
+    });
+
+    const interaction = () => {
+        document.querySelector('input[name="title"]').value = "";
+        document.querySelector('input[name="token"]').value = upvoteToken;
+    }
+
+    document.querySelector('#upvote-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (Date.now() - upvoteTokenAt < 3000) return;
+
+        fetch(e.target.action, {
+            method: 'post',
+            body: new FormData(e.target),
+        });
+        
+        $upvoteButton.disabled = true
+        $upvoteButton.style.color = "salmon"
+        $upvoteButton.ariaLabel = "Toasted"
+        $upvoteButton.title = "Toasted"
+        $upvoteButton.querySelector('title').textContent = "Toasted"
+        if ($upvoteCount) {
+            const newUpvoteCount = `${(parseInt($upvoteCount.innerHTML.split(" ")[0]) + 1)}`
+            $upvoteCount.innerHTML = newUpvoteCount
+            $upvoteButton.ariaLabel += ` (${newUpvoteCount})`
+        }
+    });
+</script>
+
+        
+
+        
+            <script>
+            window.addEventListener("load", () => {
+                if (navigator.webdriver !== true) {
+                    const sendHit = score => {
+                        const params = new URLSearchParams({
+                            blog: "jaysherby",
+                            token: "BJZvPNyzNYonCIvuvFvH",
+                            referrer: document.referrer.includes("jaysherby.com") ? "" : document.referrer,
+                            title: "",
+                            score: score
+                        });
+                        new Image().src = `/hit/?${params.toString()}`;
+                    };
+
+                    document.addEventListener('touchmove', () => sendHit(100), { once: true });
+                    document.addEventListener('mousemove', () => sendHit(100), { once: true });
+                }
+            });
+            </script>
+        
+    
+
+
+  </main>
+  <footer>
+    
+    
+    <span>
+        Powered by <a href="https://bearblog.dev">Bear <span role="img" class="bear" aria-label="ASCII bear logo">ʕ•ᴥ•ʔ</span></a>
+    </span>
+
+  </footer>
+
+  
+  <script>
+        (() => {
+          "use strict";
+          const times = document.querySelectorAll('time');
+          const format_string = "" || "d M, Y"
+
+          times.forEach(time => {
+              time.innerText = formatDate(time.dateTime, format_string)
+          });
+
+          function formatDate(dateStr, formatStr) {
+            const date = new Date(dateStr);
+            const day = date.getDate();
+            const month = date.getMonth();
+            const year = date.getFullYear();
+            const weekday = date.getDay();
+            const hours = date.getHours();
+            const minutes = date.getMinutes();
+            const monthsFull = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+            const monthsShort = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const daysFull = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+            const daysShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            
+            function getOrdinal(n) {
+                const s = ['th', 'st', 'nd', 'rd'];
+                const v = n % 100;
+                return s[(v - 20) % 10] || s[v] || s[0];
+            }
+            
+            const map = {
+                'd': () => day.toString().padStart(2, '0'),
+                'm': () => (month + 1).toString().padStart(2, '0'),
+                'Y': () => year.toString(),
+                'y': () => year.toString().slice(-2),
+                'F': () => monthsFull[month],
+                'j': () => day.toString(),
+                'D': () => daysShort[weekday],
+                'l': () => daysFull[weekday],
+                'S': () => getOrdinal(day),
+                'M': () => monthsShort[month],
+                'H': () => hours.toString().padStart(2, '0'),
+                'h': () => {
+                    let h = hours % 12;
+                    h = h === 0 ? 12 : h;
+                    return h.toString().padStart(2, '0');
+                },
+                'g': () => {
+                    let h = hours % 12;
+                    return h === 0 ? '12' : h.toString();
+                },
+                'i': () => minutes.toString().padStart(2, '0'),
+                'a': () => hours < 12 ? 'am' : 'pm',
+                'A': () => hours < 12 ? 'AM' : 'PM',
+            };
+            
+            let result = '';
+            for (let char of formatStr) {
+                result += map[char] ? map[char]() : char;
+            }
+            return result;
+        }
+        })();
+    </script>
+    
+</body>
+<!-- ID: jaysherby -->
+<!-- 🐻 -->
+</html>

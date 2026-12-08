@@ -9,6 +9,181 @@
     <generator>Bear Blog</generator>
     <atom:link href="https://jaysherby.com/feed/?type=rss" rel="self" type="application/rss+xml"/>
     <item>
+      <title>Havok Stops Anything Slower Than 0.1 m/s</title>
+      <link>https://jaysherby.com/havok-stops-anything-slower-than-01-ms/</link>
+      <dc:creator>jaysherby</dc:creator>
+      <description>&lt;p&gt;I was recently playing around with the Havok physics engine, the WASM binary-only release for use with Babylon.js. I discovered that Havok has a built-in rule to drain slowly-moving bodies of their speed until they stop moving. It caught me by surprise and I couldn't find any conclusive documentation about it. There are &lt;a href='https://forum.babylonjs.com/t/havok-precision/52959'&gt;forum&lt;/a&gt; &lt;a href='https://forum.babylonjs.com/t/how-to-keep-a-physics-object-moving-havok/49561'&gt;posts&lt;/a&gt; that allude to this, but nobody seems to know about this specific behavior. It's sometimes ascribed to floating point imprecision, but I'll show that it's not.&lt;/p&gt;
+&lt;p&gt;The problem looks like this. If you have a dynamic body moving at a speed lower than 0.1 m/s, Havok drains speed from the body at a rate of about 3% of the world's gravity until the body stops. With typical gravity, that's about 0.3 m/s². It isn't linear damping. That was set to 0 at all times. It also isn't sleeping. The body reported itself as active the whole time I tested. This means a body coasting at 0.05 m/s stops within a fifth of a second. Also, steady pushes weaker than about 0.3 m/s² never move a body at rest.&lt;/p&gt;
+&lt;h2 id=example&gt;Example&lt;/h2&gt;&lt;p&gt;To see this for yourself, open the &lt;a href='https://playground.babylonjs.com'&gt;Babylon.js Playground&lt;/a&gt; and switch it to TypeScript with the &lt;strong&gt;TS&lt;/strong&gt; button at the top. Replace everything in &lt;code&gt;index.ts&lt;/code&gt; with the code below, press Run, and open your browser's console.&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre&gt;&lt;span&gt;&lt;/span&gt;&lt;span class="c1"&gt;// The Playground loads Havok as a global; tell TypeScript about it.&lt;/span&gt;
+&lt;span class="kr"&gt;declare&lt;/span&gt; &lt;span class="kd"&gt;function&lt;/span&gt; &lt;span class="n"&gt;HavokPhysics&lt;/span&gt;&lt;span class="p"&gt;()&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;Promise&lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&lt;/span&gt;&lt;span class="kt"&gt;unknown&lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="kd"&gt;class&lt;/span&gt; &lt;span class="nc"&gt;Playground&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="k"&gt;public&lt;/span&gt; &lt;span class="k"&gt;static&lt;/span&gt; &lt;span class="k"&gt;async&lt;/span&gt; &lt;span class="n"&gt;CreateScene&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+    &lt;span class="n"&gt;engine&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;BABYLON.Engine&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+    &lt;span class="n"&gt;canvas&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;HTMLCanvasElement&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+  &lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;Promise&lt;/span&gt;&lt;span class="o"&gt;&amp;lt;&lt;/span&gt;&lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Scene&lt;/span&gt;&lt;span class="o"&gt;&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;scene&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Scene&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;engine&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;camera&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;ArcRotateCamera&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+      &lt;span class="s2"&gt;&amp;quot;camera&amp;quot;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="o"&gt;-&lt;/span&gt;&lt;span class="nb"&gt;Math&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;PI&lt;/span&gt; &lt;span class="o"&gt;/&lt;/span&gt; &lt;span class="mf"&gt;2&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="nb"&gt;Math&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;PI&lt;/span&gt; &lt;span class="o"&gt;/&lt;/span&gt; &lt;span class="mf"&gt;3&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="mf"&gt;15&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Zero&lt;/span&gt;&lt;span class="p"&gt;(),&lt;/span&gt;
+      &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+    &lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="n"&gt;camera&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;attachControl&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;canvas&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="kt"&gt;true&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;HemisphericLight&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s2"&gt;&amp;quot;light&amp;quot;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;1&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;),&lt;/span&gt; &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;havok&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="k"&gt;await&lt;/span&gt; &lt;span class="n"&gt;HavokPhysics&lt;/span&gt;&lt;span class="p"&gt;();&lt;/span&gt;
+    &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;enablePhysics&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+      &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt;&lt;span class="mf"&gt;9.81&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;),&lt;/span&gt;
+      &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;HavokPlugin&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="kt"&gt;true&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;havok&lt;/span&gt;&lt;span class="p"&gt;),&lt;/span&gt;
+    &lt;span class="p"&gt;);&lt;/span&gt;
+
+    &lt;span class="c1"&gt;// A floating 1 kg box with no gravity and no damping: nothing should slow it down.&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;makeBox&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;
+      &lt;span class="n"&gt;x&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;number&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="n"&gt;velocity&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;BABYLON.Vector3&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+    &lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;BABYLON.PhysicsBody&lt;/span&gt; &lt;span class="p"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;box&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;MeshBuilder&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;CreateBox&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="s2"&gt;&amp;quot;box&amp;quot;&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;size&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="mf"&gt;1&lt;/span&gt; &lt;span class="p"&gt;},&lt;/span&gt; &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+      &lt;span class="n"&gt;box&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;position&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;x&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;x&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+      &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;body&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;PhysicsAggregate&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+        &lt;span class="n"&gt;box&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+        &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;PhysicsShapeType&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;BOX&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+        &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;mass&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="mf"&gt;1&lt;/span&gt; &lt;span class="p"&gt;},&lt;/span&gt;
+        &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="p"&gt;).&lt;/span&gt;&lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+      &lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;setLinearDamping&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+      &lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;setGravityFactor&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+      &lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;setLinearVelocity&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;velocity&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+      &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="p"&gt;};&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;slow&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;makeBox&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="o"&gt;-&lt;/span&gt;&lt;span class="mf"&gt;3&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0.05&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;fast&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;makeBox&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0.2&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;pushed&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;makeBox&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;3&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Zero&lt;/span&gt;&lt;span class="p"&gt;());&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;pushedHard&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;makeBox&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;6&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Zero&lt;/span&gt;&lt;span class="p"&gt;());&lt;/span&gt;
+
+    &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;onBeforePhysicsObservable&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;add&lt;/span&gt;&lt;span class="p"&gt;(()&lt;/span&gt; &lt;span class="p"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="n"&gt;pushed&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;applyForce&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+        &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0.25&lt;/span&gt;&lt;span class="p"&gt;),&lt;/span&gt;
+        &lt;span class="n"&gt;pushed&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;transformNode&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;position&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="p"&gt;);&lt;/span&gt;
+      &lt;span class="n"&gt;pushedHard&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;applyForce&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+        &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;BABYLON&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;1&lt;/span&gt;&lt;span class="p"&gt;),&lt;/span&gt;
+        &lt;span class="n"&gt;pushedHard&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;transformNode&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;position&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="p"&gt;});&lt;/span&gt;
+
+    &lt;span class="kd"&gt;let&lt;/span&gt; &lt;span class="n"&gt;seconds&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;speed&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;BABYLON.PhysicsBody&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;string&lt;/span&gt; &lt;span class="p"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;getLinearVelocity&lt;/span&gt;&lt;span class="p"&gt;().&lt;/span&gt;&lt;span class="n"&gt;z&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;toFixed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;4&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="p"&gt;};&lt;/span&gt;
+    &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;timer&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;setInterval&lt;/span&gt;&lt;span class="p"&gt;(()&lt;/span&gt; &lt;span class="p"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="n"&gt;seconds&lt;/span&gt;&lt;span class="o"&gt;++&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+      &lt;span class="n"&gt;console&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;log&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;
+        &lt;span class="sb"&gt;`&lt;/span&gt;&lt;span class="si"&gt;${&lt;/span&gt;&lt;span class="n"&gt;seconds&lt;/span&gt;&lt;span class="si"&gt;}&lt;/span&gt;&lt;span class="sb"&gt; s: `&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt;
+          &lt;span class="sb"&gt;`coasting at 0.05 -&amp;gt; &lt;/span&gt;&lt;span class="si"&gt;${&lt;/span&gt;&lt;span class="n"&gt;speed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;slow&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="si"&gt;}&lt;/span&gt;&lt;span class="sb"&gt;, `&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt;
+          &lt;span class="sb"&gt;`coasting at 0.2 -&amp;gt; &lt;/span&gt;&lt;span class="si"&gt;${&lt;/span&gt;&lt;span class="n"&gt;speed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;fast&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="si"&gt;}&lt;/span&gt;&lt;span class="sb"&gt;, `&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt;
+          &lt;span class="sb"&gt;`pushed at 0.25 -&amp;gt; &lt;/span&gt;&lt;span class="si"&gt;${&lt;/span&gt;&lt;span class="n"&gt;speed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;pushed&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="si"&gt;}&lt;/span&gt;&lt;span class="sb"&gt; (should be &lt;/span&gt;&lt;span class="si"&gt;${&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0.25&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="n"&gt;seconds&lt;/span&gt;&lt;span class="p"&gt;).&lt;/span&gt;&lt;span class="n"&gt;toFixed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;2&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="si"&gt;}&lt;/span&gt;&lt;span class="sb"&gt;), `&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt;
+          &lt;span class="sb"&gt;`pushed at 1 -&amp;gt; &lt;/span&gt;&lt;span class="si"&gt;${&lt;/span&gt;&lt;span class="n"&gt;speed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;pushedHard&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="si"&gt;}&lt;/span&gt;&lt;span class="sb"&gt; (should be &lt;/span&gt;&lt;span class="si"&gt;${&lt;/span&gt;&lt;span class="n"&gt;seconds&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;toFixed&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;2&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="si"&gt;}&lt;/span&gt;&lt;span class="sb"&gt;)`&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt;
+      &lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="p"&gt;},&lt;/span&gt; &lt;span class="mf"&gt;1000&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;onDisposeObservable&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;add&lt;/span&gt;&lt;span class="p"&gt;(()&lt;/span&gt; &lt;span class="p"&gt;=&amp;gt;&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+      &lt;span class="n"&gt;clearInterval&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;timer&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+    &lt;span class="p"&gt;});&lt;/span&gt;
+
+    &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+  &lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="k"&gt;export&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;Playground&lt;/span&gt; &lt;span class="p"&gt;};&lt;/span&gt;
+&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;This example creates four 1 kg boxes with no gravity and no damping.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;one box is coasting at 0.05 m/s&lt;/li&gt;
+&lt;li&gt;one box is coasting at 0.2 m/s&lt;/li&gt;
+&lt;li&gt;one box is pushed from rest with 0.25 N&lt;/li&gt;
+&lt;li&gt;one box is pushed from rest with 1 N&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;The timer isn't synced with the physics steps, so the readings are approximate. I ran this example against Babylon 9.38.1 and got this result:&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre&gt;&lt;span&gt;&lt;/span&gt;1 s: coasting at 0.05 -&amp;gt; 0.0000, coasting at 0.2 -&amp;gt; 0.2000, pushed at 0.25 -&amp;gt; 0.0000 (should be 0.25), pushed at 1 -&amp;gt; 0.9904 (should be 1.00)
+2 s: coasting at 0.05 -&amp;gt; 0.0000, coasting at 0.2 -&amp;gt; 0.2000, pushed at 0.25 -&amp;gt; 0.0000 (should be 0.50), pushed at 1 -&amp;gt; 1.9904 (should be 2.00)
+&lt;/pre&gt;&lt;/div&gt;
+&lt;ul&gt;
+&lt;li&gt;the box that started at 0.05 m/s has stopped&lt;/li&gt;
+&lt;li&gt;the box that started at 0.2 m/s keeps its speed exactly&lt;/li&gt;
+&lt;li&gt;the box that was pushed with 0.25 N never moves&lt;/li&gt;
+&lt;li&gt;the box that was pushed with 1 N moves as expected, showing that &lt;code&gt;applyForce&lt;/code&gt; works so long as the amount of force beats the drain&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=okay-but-why&gt;Okay, but why?&lt;/h2&gt;&lt;p&gt;The MIT-licensed version of Havok is only available as a WASM binary, with no source and less documentation than I would hope for from a &lt;a href='https://www.havok.com/pricing/'&gt;$50k&lt;/a&gt; license. So I disassembled it and added instrumentation until I figured out where this effect was coming from.&lt;/p&gt;
+&lt;p&gt;Within the binary's table of constants are two values: 0.1 and 0.03. There's a small function that writes these two values into Havok's motion properties, which are records that hold motion-related properties like speed limits and dampings. Each dynamic body points to one, and many bodies share the same one. (The binary calls the collection &lt;code&gt;hknpMotionPropertiesLibrary&lt;/code&gt;.) This small function is the only code that reads these constants.&lt;/p&gt;
+&lt;p&gt;The only places where that function is called are in &lt;code&gt;HP_World_Create&lt;/code&gt; and &lt;code&gt;HP_World_SetGravity&lt;/code&gt;, when the world is created and whenever its gravity is set.&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre&gt;&lt;span&gt;&lt;/span&gt;&lt;span class="c1"&gt;// `gravity` is the length of the world&amp;#39;s gravity vector.&lt;/span&gt;
+&lt;span class="n"&gt;record&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;cutoff&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="mf"&gt;0.1&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt; &lt;span class="c1"&gt;// m/s&lt;/span&gt;
+&lt;span class="n"&gt;record&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;rate&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="mf"&gt;0.03&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;gravity&lt;/span&gt; &lt;span class="o"&gt;===&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt; &lt;span class="o"&gt;?&lt;/span&gt; &lt;span class="mf"&gt;10&lt;/span&gt; &lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;gravity&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt; &lt;span class="c1"&gt;// m/s²&lt;/span&gt;
+&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;The fields that are set to those two values work as a speed cutoff (0.1) and how quickly to drain the speed from objects moving slower than the cutoff as a fraction of gravity (0.03). If gravity is set to zero, it substitutes in a constant of 10.&lt;/p&gt;
+&lt;p&gt;The fields I'm calling &lt;code&gt;cutoff&lt;/code&gt; and &lt;code&gt;rate&lt;/code&gt; are used in one function.&lt;/p&gt;
+&lt;p&gt;Babylon runs each physics step as four smaller Havok steps. In each Havok step, Havok updates each dynamic body's linear velocity &lt;code&gt;v&lt;/code&gt;, with &lt;code&gt;h&lt;/code&gt; the length of that smaller step. Before gravity is added, it does this:&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre&gt;&lt;span&gt;&lt;/span&gt;&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;speedSquared&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;x&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="n"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;x&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt; &lt;span class="n"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;y&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="n"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;y&lt;/span&gt; &lt;span class="o"&gt;+&lt;/span&gt; &lt;span class="n"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;z&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="n"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;z&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="k"&gt;if&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;speedSquared&lt;/span&gt; &lt;span class="o"&gt;&amp;lt;&lt;/span&gt; &lt;span class="n"&gt;record&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;cutoff&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="n"&gt;record&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;cutoff&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;inverseSpeed&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;speedSquared&lt;/span&gt; &lt;span class="o"&gt;===&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt; &lt;span class="o"&gt;?&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt; &lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;fastInverseSqrt&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;speedSquared&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+  &lt;span class="n"&gt;v&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="n"&gt;v&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;scale&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="nb"&gt;Math&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;max&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;1&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt; &lt;span class="n"&gt;record&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;rate&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="n"&gt;h&lt;/span&gt; &lt;span class="o"&gt;*&lt;/span&gt; &lt;span class="n"&gt;inverseSpeed&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;span class="c1"&gt;// Then the speed limits are applied, and gravity × the body&amp;#39;s gravity factor × h is added.&lt;/span&gt;
+&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;&lt;code&gt;fastInverseSqrt&lt;/code&gt; is the bit trick for estimating 1 / √x made famous by Quake 3, here with Chris Lomont's constant, 0x5f375a86. It skips the refinement step that usually follows the estimate:&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre&gt;&lt;span&gt;&lt;/span&gt;&lt;span class="kd"&gt;function&lt;/span&gt; &lt;span class="n"&gt;fastInverseSqrt&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;x&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;number&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt;&lt;span class="o"&gt;:&lt;/span&gt; &lt;span class="kt"&gt;number&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt;
+  &lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;view&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;DataView&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="kt"&gt;ArrayBuffer&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;4&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;
+  &lt;span class="n"&gt;view&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;setFloat32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="n"&gt;x&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+  &lt;span class="n"&gt;view&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;setInt32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mh"&gt;0x5f375a86&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt; &lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;view&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;getInt32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;)&lt;/span&gt; &lt;span class="o"&gt;&amp;gt;&amp;gt;&lt;/span&gt; &lt;span class="mf"&gt;1&lt;/span&gt;&lt;span class="p"&gt;));&lt;/span&gt;
+  &lt;span class="k"&gt;return&lt;/span&gt; &lt;span class="n"&gt;view&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;getFloat32&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;span class="p"&gt;}&lt;/span&gt;
+&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;Multiplying by &lt;code&gt;inverseSpeed&lt;/code&gt; turns the rate into a fraction of the current speed, so each Havok step takes &lt;code&gt;rate × h&lt;/code&gt; off the speed and leaves the direction alone.&lt;/p&gt;
+&lt;p&gt;Who left all these bullet points here?&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;This only affects linear velocity, not spin.&lt;/li&gt;
+&lt;li&gt;This scales with the world's gravity.&lt;/li&gt;
+&lt;li&gt;Nothing about the body except its linear velocity affects this: not its mass, size, damping, or position.&lt;/li&gt;
+&lt;li&gt;The time step doesn't affect this.&lt;/li&gt;
+&lt;li&gt;This takes a fixed amount of speed per second, not a fraction of the speed like damping does.&lt;/li&gt;
+&lt;li&gt;Falling bodies are affected by this. You just won't notice it with typical gravity.&lt;/li&gt;
+&lt;li&gt;Small steady pushes with &lt;code&gt;applyForce&lt;/code&gt; will not start a body moving. &lt;code&gt;applyForce&lt;/code&gt; adds the force × the step's length ÷ the body's mass to the velocity once at the start of the Babylon.js physics step. The four Havok steps then take away the rate × the step's length. If the push accelerates the body by less than the rate, about 0.3 m/s², the body is back at 0 by the end of every step. A stronger push gains only the difference until the body passes 0.1 m/s.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=okay-but-really-why&gt;Okay, but really, why?&lt;/h2&gt;&lt;p&gt;Havok's public documentation doesn't mention this. If I had to guess, I'd say this is probably a stabilization feature meant to stop resting bodies from jittering and creeping in stacks and on slopes. The reason for that guess: this is a common physics engine feature.&lt;/p&gt;
+&lt;p&gt;Unity Physics (which was built in collaboration with Havok's engineers) has an optional stabilization heuristic in its contact solver that serves to clip leftover velocities to prevent jitter in piles of physics bodies. Here's the &lt;a href='https://discussions.unity.com/t/unity-physics-0-4-0-contact-solver-stabilization-heuristic/796482'&gt;forum post&lt;/a&gt; where they announced this specific feature. It's turned off by default.&lt;/p&gt;
+&lt;p&gt;The Bullet physics engine calls its implementation "additional damping". Unlike Havok, Bullet's version also reduces spin. &lt;a href='https://github.com/bulletphysics/bullet3/blob/d3afe76132fc76b0f9b2359cbaef47a3766e7fbb/src/BulletDynamics/Dynamics/btRigidBody.h#L136-L137'&gt;A code comment&lt;/a&gt; says:&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;Additional damping can help avoiding lowpass jitter motion, help stability for ragdolls etc.&lt;/p&gt;
+&lt;p&gt;Such damping is undesirable, so once the overall simulation quality of the rigid body dynamics system has improved, this should become obsolete&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;p&gt;I guess we know how the authors of Bullet feel about the technique. It's turned off by default.&lt;/p&gt;
+&lt;p&gt;PhysX has a scene-level flag called &lt;a href='https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/_api_build/structPxSceneFlag.html#_CPPv4N11PxSceneFlag4Enum21eENABLE_STABILIZATIONE'&gt;&lt;code&gt;eENABLE_STABILIZATION&lt;/code&gt;&lt;/a&gt; that aims to tackle this problem as well, but its implementation is kind of the inverse of Havok's. Rather than draining speed at a fixed rate, it weakens gravity on nearly resting bodies until they settle. It's turned off by default.&lt;/p&gt;
+&lt;h2 id=how-do-i-stop-it&gt;How do I stop it?&lt;/h2&gt;&lt;p&gt;If you care this much, you probably don't like this feature and you want a way to turn it off. WASM Havok doesn't give you any "official" way to turn this off.&lt;/p&gt;
+&lt;p&gt;You can absolutely patch the WASM binary directly. In &lt;code&gt;HavokPhysics.wasm&lt;/code&gt; from &lt;code&gt;@babylonjs/havok&lt;/code&gt; 1.3.14, the cutoff (0.1) is the 4 bytes at offset 0x1fcf67 and the rate (0.03) is the 4 bytes at 0x1fcf77. Set either to zero (or whatever you want!) and call it a day. Other versions will have them somewhere else. IANAL, but I believe the MIT license is cool with this option.&lt;/p&gt;
+&lt;p&gt;Or if you don't want to patch the binary and want to only use public APIs that won't slip out from under your feet (coward ;-), there's another trick that will work. The rate value is worked out from the world's gravity. So you can make the world's gravity tiny, then scale every dynamic body's gravity factor back up:&lt;/p&gt;
+&lt;div class="highlight"&gt;&lt;pre&gt;&lt;span&gt;&lt;/span&gt;&lt;span class="k"&gt;import&lt;/span&gt; &lt;span class="p"&gt;{&lt;/span&gt; &lt;span class="n"&gt;Vector3&lt;/span&gt; &lt;span class="p"&gt;}&lt;/span&gt; &lt;span class="kr"&gt;from&lt;/span&gt; &lt;span class="s2"&gt;&amp;quot;@babylonjs/core&amp;quot;&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+
+&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;realGravity&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="mf"&gt;9.81&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="kd"&gt;const&lt;/span&gt; &lt;span class="n"&gt;worldGravity&lt;/span&gt; &lt;span class="o"&gt;=&lt;/span&gt; &lt;span class="mf"&gt;1e-4&lt;/span&gt;&lt;span class="p"&gt;;&lt;/span&gt;
+&lt;span class="n"&gt;scene&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;enablePhysics&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="ow"&gt;new&lt;/span&gt; &lt;span class="n"&gt;Vector3&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="o"&gt;-&lt;/span&gt;&lt;span class="n"&gt;worldGravity&lt;/span&gt;&lt;span class="p"&gt;,&lt;/span&gt; &lt;span class="mf"&gt;0&lt;/span&gt;&lt;span class="p"&gt;),&lt;/span&gt; &lt;span class="n"&gt;plugin&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+
+&lt;span class="c1"&gt;// For every dynamic body, once it&amp;#39;s created:&lt;/span&gt;
+&lt;span class="n"&gt;body&lt;/span&gt;&lt;span class="p"&gt;.&lt;/span&gt;&lt;span class="n"&gt;setGravityFactor&lt;/span&gt;&lt;span class="p"&gt;(&lt;/span&gt;&lt;span class="n"&gt;realGravity&lt;/span&gt; &lt;span class="o"&gt;/&lt;/span&gt; &lt;span class="n"&gt;worldGravity&lt;/span&gt;&lt;span class="p"&gt;);&lt;/span&gt;
+&lt;/pre&gt;&lt;/div&gt;
+&lt;p&gt;With this setup, the drain rate gets immeasurably small while gravity stays very close to the intended value. Slowly moving bodies continue moving and small pushes from rest work as expected.&lt;/p&gt;
+&lt;p&gt;Of course, this kinda sucks. A stack of 10 boxes doesn't fully settle. You have to remember to apply the gravity factor to every body or stuff will float around. Anything that has to work with gravity in your code needs to know about this, too. And I can't vouch that this doesn't screw up something else that uses gravity. This is a hack.&lt;/p&gt;
+&lt;p&gt;Worst of all, either fix, whether patching the constants or hacking gravity, applies globally. I really wish Havok and Babylon.js provided options to set the drain rate and cutoff. It would be even nicer if it could be set per body like Bullet or PhysX. There are some bodies like vehicles and pendulums that need to be able to make small movements.&lt;/p&gt;
+</description>
+      <guid isPermaLink="false">https://jaysherby.com/havok-stops-anything-slower-than-01-ms/</guid>
+      <category>havok</category>
+      <category>javascript</category>
+      <category>physics</category>
+      <category>typescript</category>
+      <pubDate>Tue, 08 Dec 2026 04:45:28 +0000</pubDate>
+    </item>
+    <item>
       <title>Podman's pasta networking breaks host.containers.internal compatibility</title>
       <link>https://jaysherby.com/podmans-pasta-networking-breaks-hostcontainersinternal-compatibility/</link>
       <dc:creator>jaysherby</dc:creator>
@@ -458,137 +633,6 @@ systemctl --user start mdns.target
       <guid isPermaLink="false">https://jaysherby.com/how-to-change-your-apple-accounts-primary-email-address-without-losing-your-sanity/</guid>
       <category>Apple</category>
       <pubDate>Sun, 22 Feb 2026 02:45:04 +0000</pubDate>
-    </item>
-    <item>
-      <title>Good Boy, Bad Boy (1985) by Bruce Nauman</title>
-      <link>https://jaysherby.com/good-boy-bad-boy-1985-by-bruce-nauman/</link>
-      <dc:creator>jaysherby</dc:creator>
-      <description>&lt;p&gt;&lt;img src="https://bear-images.sfo2.cdn.digitaloceanspaces.com/jaysherby/good-boy-bad-boy-1.webp" alt="" /&gt;&lt;/p&gt;
-&lt;blockquote&gt;
-&lt;p&gt;"Good Boy, Bad Boy" is the name of an installation artwork created by Bruce Nauman in 1985.&lt;/p&gt;
-&lt;p&gt;Source: &lt;a href='https://www.artchive.com/artwork/good-boy-bad-boy-bruce-nauman-1985/'&gt;Artchive&lt;/a&gt;&lt;/p&gt;
-&lt;/blockquote&gt;
-&lt;p&gt;It features a 100-line poem written out in multicolored neon lights.&lt;/p&gt;
-&lt;blockquote&gt;
-&lt;p&gt;[T]he installation employs two actors, Joan Lancaster and Tucker Smallwood, who are presented in close-up, like newscasters, on two separate monitors.&lt;/p&gt;
-&lt;p&gt;Source: &lt;a href='https://www.artic.edu/artworks/146915/good-boy-bad-boy'&gt;The Art Institute of Chicago&lt;/a&gt;&lt;/p&gt;
-&lt;/blockquote&gt;
-&lt;p&gt;Both actors recite the poem several times in a row, and the recordings loop.&lt;/p&gt;
-&lt;blockquote&gt;
-&lt;p&gt;Directly confronting the viewer, they deliver each repetition with increased emotional intensity, shifting in and out of sync with one another.&lt;/p&gt;
-&lt;p&gt;Source: &lt;a href='https://www.artic.edu/artworks/146915/good-boy-bad-boy'&gt;The Art Institute of Chicago&lt;/a&gt;&lt;/p&gt;
-&lt;/blockquote&gt;
-&lt;p&gt;At least that's how the artist intended the installation to be experienced. To the best of my knowledge, this exhibit is not currently on display, and I can't determine where the physical parts of the exhibit are located. I would relish the opportunity to see the installation as intended.&lt;/p&gt;
-&lt;p&gt;All that remains are the video recordings, which have been published online both as &lt;a href='https://www.youtube.com/watch?v=R9BW2SraYeo'&gt;a combined work&lt;/a&gt; that approximates the experience of the installation and as &lt;a href='https://www.youtube.com/watch?v=peruMPJ0hYo'&gt;separate&lt;/a&gt; &lt;a href='https://www.youtube.com/watch?v=vZte908vYpw'&gt;videos&lt;/a&gt; of the two actors' performances.&lt;/p&gt;
-&lt;p&gt;These recordings, especially &lt;a href='https://www.youtube.com/watch?v=peruMPJ0hYo'&gt;Joan Lancaster's performance&lt;/a&gt;, are how I became familiar with this installation. I was originally shown Joan's performance without any context, which made for an oddly compelling experience. Art is deeply subjective, so I can't explain why this particular piece resonated with me. Some of the lines of the poem have made their way into my everyday lexicon. The work is endlessly memeable without it becoming the butt of the meme, unlike so much other modern art.&lt;/p&gt;
-&lt;h2 id=the-poem&gt;The poem&lt;/h2&gt;&lt;p&gt;&lt;img src="https://bear-images.sfo2.cdn.digitaloceanspaces.com/jaysherby/good-boy-bad-boy-2.webp" alt="" /&gt;&lt;/p&gt;
-&lt;p&gt;Here's the text of the poem as written in neon, though the actors' recitations vary slightly.&lt;/p&gt;
-&lt;p&gt;1. I was a good boy
-2. You were a good boy
-3. We were good boys
-4. That was good&lt;/p&gt;
-&lt;p&gt;5. I was a good girl
-6. You were a good girl
-7. We were good girls
-8. That was good&lt;/p&gt;
-&lt;p&gt;9. I was a bad boy
-10. You were a bad boy
-11. We were bad boys
-12. That was bad&lt;/p&gt;
-&lt;p&gt;13. I was a bad girl
-14. You were a bad girl
-15. We were bad girls
-16. That was bad&lt;/p&gt;
-&lt;p&gt;17. I am a virtuous man
-18. You are a virtuous man
-19. We are virtuous men
-20. This is virtue&lt;/p&gt;
-&lt;p&gt;21. I am a virtuous woman
-22. You are a virtuous woman
-23. We are virtuous women
-24. This is virtue&lt;/p&gt;
-&lt;p&gt;25. I am an evil man
-26. You are an evil man
-27. We are evil men
-28. This is evil&lt;/p&gt;
-&lt;p&gt;29. I am an evil woman
-30. You are an evil woman
-31. We are evil women
-32. This is evil&lt;/p&gt;
-&lt;p&gt;33. I'm alive
-34. You're alive
-35. We're alive
-36. This is our life&lt;/p&gt;
-&lt;p&gt;37. I live the good life
-38. You live the good life
-39. We live the good life
-40. This is the good life&lt;/p&gt;
-&lt;p&gt;41. I have work
-42. You have work
-43. We have work
-44. This is work&lt;/p&gt;
-&lt;p&gt;45. I play
-46. You play
-47. We play
-48. This is play&lt;/p&gt;
-&lt;p&gt;49. I'm having fun
-50. You're having fun
-51. We're having fun
-52. This is fun&lt;/p&gt;
-&lt;p&gt;53. I'm bored
-54. You're bored
-55. We're bored
-56. Life is boring&lt;/p&gt;
-&lt;p&gt;57. I'm boring
-58. You're boring
-59. We're boring
-60. This is boring&lt;/p&gt;
-&lt;p&gt;61. I have sex
-62. You have sex
-63. We have sex
-64. This is sex&lt;/p&gt;
-&lt;p&gt;65. I love
-66. You love
-67. We love
-68. This is our love&lt;/p&gt;
-&lt;p&gt;69. I hate
-70. You hate
-71. We hate
-72. This is hating&lt;/p&gt;
-&lt;p&gt;73. I like to eat
-74. You like to eat
-75. We like to eat
-76. This is eating&lt;/p&gt;
-&lt;p&gt;77. I like to drink
-78. You like to drink
-79. We like to drink
-80. This is drinking&lt;/p&gt;
-&lt;p&gt;81. I (like to) shit
-82. You (like to) shit
-83. We (like to) shit
-84. This is shit(ting)&lt;/p&gt;
-&lt;p&gt;85. I piss
-86. You piss
-87. We piss
-88. This is piss&lt;/p&gt;
-&lt;p&gt;89. I like to sleep
-90. You like to sleep
-91. We like to sleep
-92. Sleep well&lt;/p&gt;
-&lt;p&gt;93. I pay
-94. You pay
-95. We pay
-96. This is payment&lt;/p&gt;
-&lt;p&gt;97. I don't want to die
-98. You don't want to die
-99. We don't want to die
-100. This is fear of death&lt;/p&gt;
-&lt;hr /&gt;
-&lt;p&gt;Portions of this post reproducing aspects of "Good Boy, Bad Boy" © 2018 Bruce Nauman / Artists Rights Society (ARS), New York&lt;/p&gt;
-</description>
-      <guid isPermaLink="false">https://jaysherby.com/good-boy-bad-boy-1985-by-bruce-nauman/</guid>
-      <category>art</category>
-      <pubDate>Mon, 02 Feb 2026 04:56:00 +0000</pubDate>
     </item>
   </channel>
 </rss>
