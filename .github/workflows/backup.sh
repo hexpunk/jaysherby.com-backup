@@ -6,7 +6,9 @@ set -u
 # Delete all directories that are not hidden to avoid keeping deleted files.
 find . -maxdepth 1 -type d -not -name '.*' -exec rm -r "{}" \;
 
-# Download website and images, ignoring /hit and /upvote paths and tag URLs.
+# Download website and images, ignoring /hit and /upvote paths, tag URLs, and subdomains of
+# jaysherby.com such as condensate.jaysherby.com. --domains matches subdomains too, so they're
+# rejected by URL instead. Wget keeps only the last --reject-regex, so both rules share one.
 wget --wait=2 \
      --mirror \
      --page-requisites \
@@ -16,7 +18,7 @@ wget --wait=2 \
      --span-hosts \
      --domains="jaysherby.com,digitaloceanspaces.com" \
      --exclude-directories="hit,upvote" \
-     --reject-regex="[?&]q=" \
+     --reject-regex="[?&]q=|^https?://[^/?#]+\.jaysherby\.com([:/?#]|$)" \
      -e robots=off \
      https://jaysherby.com
 
